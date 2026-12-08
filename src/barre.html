@@ -1,0 +1,74 @@
+<style>
+    body {
+        margin: 0;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        background: #1e1e2e;
+        color: white;
+        font-family: sans-serif;
+        user-select: none;
+        overflow-y: hidden;
+    }
+
+    #titre {
+        flex: 1;
+        padding: 12px
+    }
+
+    button {
+        width: 45px;
+        height: 40px;
+        border: 0;
+        background: none;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center
+    }
+
+    svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round
+    }
+
+    button:hover {
+        background: #45475a
+    }
+
+    #fermer:hover {
+        background: #e81123
+    }
+</style>
+
+<button onclick="envoyer('https://example.com')">Go</button>
+<div id="titre">Mon Navigateur</div>
+<button onclick="envoyer('reduire')" title="Réduire">
+    <svg viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+    </svg>
+</button>
+<button onclick="envoyer('agrandir')" title="Agrandir">
+    <svg viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="1" />
+    </svg>
+</button>
+<button id="fermer" onclick="envoyer('fermer')" title="Fermer">
+    <svg viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+</button>
+
+<script>
+    function envoyer(message) { window.ipc.postMessage(message); }
+
+    document.getElementById('titre').onmousedown = (e) => {
+        if (e.button !== 0) return;
+        envoyer(e.detail === 2 ? 'agrandir' : 'deplacer');
+    };
+</script>
