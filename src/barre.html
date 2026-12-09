@@ -2,29 +2,120 @@
     body {
         margin: 0;
         height: 40px;
-        display: flex;
-        align-items: center;
         background: #1e1e2e;
         color: white;
         font-family: sans-serif;
+        font-size: 13px;
         user-select: none;
-        overflow-y: hidden;
+        overflow: hidden;
     }
 
-    #titre {
+    #barre {
+        display: flex;
+        height: 40px;
+    }
+
+    /* onglets + bouton + + zone de déplacement */
+    #gauche {
+        display: flex;
         flex: 1;
-        padding: 12px
+        min-width: 0;
+    }
+
+    /* boutons de fenêtre */
+    #droite {
+        display: flex;
+    }
+
+    /* La liste prend sa taille naturelle, et rétrécit si la place manque */
+    #onglets {
+        display: flex;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        gap: 2px;
+        padding-top: 6px;
+    }
+
+    .onglet {
+        width: 180px;        /* taille normale */
+        min-width: 40px;     /* taille minimale */
+        flex-shrink: 1;      /* rétrécit quand il y en a beaucoup */
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px 0 12px;
+        border-radius: 8px 8px 0 0;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+
+    .onglet:hover {
+        background: #313244;
+    }
+
+    .onglet.actif {
+        background: #45475a;
+    }
+
+    .titre-onglet {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .fermer-onglet {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 11px;
+        opacity: .6;
+    }
+
+    .fermer-onglet:hover {
+        opacity: 1;
+        background: #585b70;
+    }
+
+    /* Onglets étroits : croix seulement sur l'actif */
+    #onglets.etroit .onglet:not(.actif) .fermer-onglet {
+        display: none;
+    }
+
+    #onglets.etroit .onglet {
+        padding: 0 6px;
+    }
+
+    /* espace vide : sert à déplacer la fenêtre, toujours au moins 40px */
+    #deplacer {
+        flex: 1;
+        min-width: 40px;
     }
 
     button {
         width: 45px;
         height: 40px;
+        flex-shrink: 0;
         border: 0;
         background: none;
         color: white;
         display: flex;
         align-items: center;
-        justify-content: center
+        justify-content: center;
+    }
+
+    button:hover {
+        background: #45475a;
+    }
+
+    #fermer:hover {
+        background: #e81123;
     }
 
     svg {
@@ -34,41 +125,79 @@
         stroke: currentColor;
         stroke-width: 2;
         stroke-linecap: round;
-        stroke-linejoin: round
-    }
-
-    button:hover {
-        background: #45475a
-    }
-
-    #fermer:hover {
-        background: #e81123
+        stroke-linejoin: round;
     }
 </style>
 
-<button onclick="envoyer('https://example.com')">Go</button>
-<div id="titre">Mon Navigateur</div>
-<button onclick="envoyer('reduire')" title="Réduire">
-    <svg viewBox="0 0 24 24">
-        <path d="M5 12h14" />
-    </svg>
-</button>
-<button onclick="envoyer('agrandir')" title="Agrandir">
-    <svg viewBox="0 0 24 24">
-        <rect x="5" y="5" width="14" height="14" rx="1" />
-    </svg>
-</button>
-<button id="fermer" onclick="envoyer('fermer')" title="Fermer">
-    <svg viewBox="0 0 24 24">
-        <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-</button>
+<div id="barre">
+    <div id="gauche">
+        <div id="onglets"></div>
+        <button onclick="envoyer('nouvel_onglet')" title="Nouvel onglet">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+        </button>
+        <div id="deplacer"></div>
+    </div>
+
+    <div id="droite">
+        <button onclick="envoyer('reduire')" title="Réduire">
+            <svg viewBox="0 0 24 24">
+                <path d="M5 12h14" />
+            </svg>
+        </button>
+        <button onclick="envoyer('agrandir')" title="Agrandir">
+            <svg viewBox="0 0 24 24">
+                <rect x="5" y="5" width="14" height="14" rx="1" />
+            </svg>
+        </button>
+        <button id="fermer" onclick="envoyer('fermer')" title="Fermer">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+    </div>
+</div>
 
 <script>
     function envoyer(message) { window.ipc.postMessage(message); }
 
-    document.getElementById('titre').onmousedown = (e) => {
+    function afficherOnglets({ onglets, actif }) {
+        document.getElementById('onglets').replaceChildren(...onglets.map(o => {
+            const div = document.createElement('div');
+            div.className = 'onglet' + (o.id === actif ? ' actif' : '');
+            div.title = o.titre;
+            div.onclick = () => envoyer('changer:' + o.id);
+
+            const titre = document.createElement('span');
+            titre.className = 'titre-onglet';
+            titre.textContent = o.titre || 'Sans titre';
+
+            const x = document.createElement('span');
+            x.className = 'fermer-onglet';
+            x.textContent = '✕';
+            x.onclick = (e) => { e.stopPropagation(); envoyer('fermer_onglet:' + o.id); };
+
+            div.append(titre, x);
+            return div;
+        }));
+        ajusterOnglets();
+    }
+
+    // Marque la liste comme « étroite » quand les onglets font moins de 80px
+    function ajusterOnglets() {
+        const liste = document.getElementById('onglets');
+        const premier = liste.querySelector('.onglet');
+        liste.classList.toggle('etroit', !!premier && premier.offsetWidth < 80);
+    }
+
+    window.addEventListener('resize', ajusterOnglets);
+
+    // Glisser l'espace vide = déplacer, double-clic = agrandir
+    document.getElementById('deplacer').onmousedown = (e) => {
         if (e.button !== 0) return;
         envoyer(e.detail === 2 ? 'agrandir' : 'deplacer');
     };
+
+    envoyer('pret');
 </script>
